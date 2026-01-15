@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau des Émotions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #faf8f5;
+            --bg-secondary: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #6b6b6b;
+            --text-muted: #9a9a9a;
+            --accent-primary: #1a1a1a;
+            --accent-secondary: #c87d63;
+            --border-light: #e8e4df;
+            
+            --colere: #d4735e;
+            --colere-light: #f0e5e2;
+            --tristesse: #6b7a8f;
+            --tristesse-light: #e3e7ec;
+            --peur: #7c6f8f;
+            --peur-light: #e8e5ec;
+            --joie: #d4a574;
+            --joie-light: #f0ead9;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 40px 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            font-family: 'Cormorant', serif;
+            font-size: 3em;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-align: center;
+            margin-bottom: 20px;
+            letter-spacing: -0.02em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 50px;
+            font-size: 1.1em;
+        }
+        
+        .controls {
+            background: var(--bg-secondary);
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid var(--border-light);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            background: transparent;
+            border: 1px solid var(--border-light);
+            color: var(--text-secondary);
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .filter-btn:hover {
+            border-color: var(--accent-primary);
+            color: var(--text-primary);
+        }
+        
+        .filter-btn.active {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+        
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 10px 0;
+            border: none;
+            border-bottom: 1px solid var(--border-light);
+            background: transparent;
+            font-size: 1em;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.3s ease;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-bottom-color: var(--accent-primary);
+        }
+        
+        .search-box input::placeholder {
+            color: var(--text-muted);
+        }
+        
+        .export-btn {
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .export-btn:hover {
+            background: var(--accent-secondary);
+            transform: translateY(-1px);
+        }
+        
+        .table-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-light);
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95em;
+        }
+        
+        thead {
+            background: var(--bg-primary);
+        }
+        
+        th {
+            padding: 20px 15px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            font-size: 0.8em;
+            letter-spacing: 0.08em;
+            border-bottom: 2px solid var(--border-light);
+            white-space: nowrap;
+        }
+        
+        td {
+            padding: 20px 15px;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-secondary);
+            line-height: 1.7;
+            vertical-align: top;
+        }
+        
+        tr {
+            transition: background-color 0.3s ease;
+        }
+        
+        tbody tr:hover {
+            background: var(--bg-primary);
+        }
+        
+        .emotion-cell {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1.05em;
+        }
+        
+        tr[data-emotion="colere"] .emotion-cell {
+            color: var(--colere);
+        }
+        
+        tr[data-emotion="tristesse"] .emotion-cell {
+            color: var(--tristesse);
+        }
+        
+        tr[data-emotion="peur"] .emotion-cell {
+            color: var(--peur);
+        }
+        
+        tr[data-emotion="joie"] .emotion-cell {
+            color: var(--joie);
+        }
+        
+        tr[data-emotion="colere"]:hover {
+            background: var(--colere-light);
+        }
+        
+        tr[data-emotion="tristesse"]:hover {
+            background: var(--tristesse-light);
+        }
+        
+        tr[data-emotion="peur"]:hover {
+            background: var(--peur-light);
+        }
+        
+        tr[data-emotion="joie"]:hover {
+            background: var(--joie-light);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .legend {
+            background: var(--bg-secondary);
+            padding: 25px 30px;
+            margin-top: 30px;
+            border: 1px solid var(--border-light);
+        }
+        
+        .legend h3 {
+            font-family: 'Cormorant', serif;
+            font-size: 1.5em;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        
+        .legend p {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-bottom: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 10px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .filters {
+                flex-direction: column;
+            }
+            
+            .filter-btn, .export-btn {
+                width: 100%;
+            }
+            
+            th, td {
+                padding: 12px 8px;
+                font-size: 0.85em;
+            }
+            
+            th {
+                font-size: 0.7em;
+            }
+        }
+        
+        @media print {
+            body {
+                background: white;
+            }
+            
+            .controls {
+                display: none;
+            }
+            
+            .table-container {
+                border: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tableau des Émotions</h1>
+        <p class="subtitle">Comprendre tes émotions pour mieux les naviguer</p>
+        
+        <div class="controls">
+            <div class="filters">
+                <button class="filter-btn active" data-filter="all">Toutes</button>
+                <button class="filter-btn" data-filter="colere">Colère</button>
+                <button class="filter-btn" data-filter="tristesse">Tristesse</button>
+                <button class="filter-btn" data-filter="peur">Peur</button>
+                <button class="filter-btn" data-filter="joie">Joie</button>
+            </div>
+            
+            <div class="search-box">
+                <input type="text" id="search" placeholder="Rechercher...">
+            </div>
+            
+            <button class="export-btn" onclick="exportToPDF()">Exporter en PDF</button>
+        </div>
+        
+        <div class="table-container">
+            <table id="emotions-table">
+                <thead>
+                    <tr>
+                        <th>Émotion</th>
+                        <th>Déclencheur</th>
+                        <th>Fonction</th>
+                        <th>Besoin</th>
+                        <th>Action à mener</th>
+                        <th>Mode d'expression</th>
+                        <th>Réaction physique</th>
+                        <th>Si alimentée par les pensées</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <!-- Colère -->
+                    <tr data-emotion="colere">
+                        <td class="emotion-cell">Colère</td>
+                        <td>Une limite a été franchie, injustice, manque de respect, frustration accumulée</td>
+                        <td>Te donner l'énergie pour te défendre, te mobiliser pour agir, signaler que quelque chose ne va pas</td>
+                        <td>Respect, justice, autonomie, considération</td>
+                        <td>Poser une limite claire, exprimer ton désaccord, dire NON, réparer l'injustice si possible</td>
+                        <td>Dire calmement ce qui ne va pas, poser un cadre ferme, écrire pour évacuer, bouger ton corps (sport, danse)</td>
+                        <td>Mâchoires serrées, poings fermés, chaleur montante, tension dans les épaules, accélération cardiaque</td>
+                        <td>Rage, ressentiment, amertume, haine, agressivité chronique, violence verbale/physique, rancune, esprit de vengeance</td>
+                    </tr>
+                    
+                    <!-- Tristesse -->
+                    <tr data-emotion="tristesse">
+                        <td class="emotion-cell">Tristesse</td>
+                        <td>Perte (personne, relation, projet), déception, manque affectif, solitude</td>
+                        <td>Te permettre de ralentir, te reconnecter à ce qui compte, t'inviter à demander du soutien, traiter une perte</td>
+                        <td>Connection, soutien émotionnel, réconfort, présence</td>
+                        <td>Te reposer, pleurer, demander du soutien, te donner du temps, honorer la perte</td>
+                        <td>Pleurer librement, parler à quelqu'un de confiance, écrire une lettre, créer un rituel de deuil</td>
+                        <td>Gorge serrée, yeux qui piquent, lourdeur dans la poitrine, fatigue profonde, envie de se replier</td>
+                        <td>Dépression, mélancolie, désespoir, apitoiement, victimisation, isolement, rumination morbide, pensées noires</td>
+                    </tr>
+                    
+                    <!-- Peur -->
+                    <tr data-emotion="peur">
+                        <td class="emotion-cell">Peur</td>
+                        <td>Danger réel ou perçu, menace, inconnu, perte de contrôle</td>
+                        <td>Te protéger du danger, t'aider à anticiper, activer ta vigilance, te préparer à fuir ou combattre</td>
+                        <td>Sécurité, prévisibilité, contrôle, protection</td>
+                        <td>Évaluer le danger réel, te mettre en sécurité, demander de l'aide, respirer pour réguler</td>
+                        <td>Nommer la peur, partager ton inquiétude, faire un plan d'action, ancrer ton corps</td>
+                        <td>Cœur qui bat vite, respiration courte, mains moites, ventre noué, jambes qui tremblent, envie de fuir</td>
+                        <td>Anxiété chronique, panique, terreur, paranoïa, phobies, évitement compulsif, hypervigilance, catastrophisme</td>
+                    </tr>
+                    
+                    <!-- Joie -->
+                    <tr data-emotion="joie">
+                        <td class="emotion-cell">Joie</td>
+                        <td>Satisfaction d'un besoin, accomplissement, connexion positive, surprise agréable, moment de plaisir</td>
+                        <td>Renforcer les comportements positifs, créer du lien, ancrer le bien-être, te motiver à continuer</td>
+                        <td>Célébration, partage, reconnaissance, plaisir, légèreté</td>
+                        <td>Savourer le moment, partager ta joie, célébrer, ancrer cette émotion dans ton corps</td>
+                        <td>Rire, sourire, danser, partager avec les autres, exprimer ta gratitude, créer</td>
+                        <td>Sourire naturel, légèreté dans le corps, énergie dans la poitrine, envie de bouger, chaleur agréable</td>
+                        <td>Euphorie instable, dépendance au plaisir, évitement des émotions difficiles, superficialité émotionnelle (si utilisée pour fuir)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="legend">
+            <h3>Comment utiliser ce tableau</h3>
+            <p><strong>Déclencheur :</strong> Ce qui provoque l'émotion dans ta vie</p>
+            <p><strong>Fonction :</strong> À quoi sert cette émotion, pourquoi elle existe</p>
+            <p><strong>Besoin :</strong> Ce dont tu as vraiment besoin quand cette émotion apparaît</p>
+            <p><strong>Action à mener :</strong> Ce que tu peux faire concrètement pour répondre au besoin</p>
+            <p><strong>Mode d'expression :</strong> Comment exprimer sainement cette émotion</p>
+            <p><strong>Réaction physique :</strong> Comment ton corps manifeste cette émotion</p>
+            <p><strong>Si alimentée par les pensées :</strong> Ce qui arrive si tu rumines et nourris l'émotion au lieu de la traverser</p>
+        </div>
+    </div>
+    
+    <script>
+        // Filtres
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const tableRows = document.querySelectorAll('#table-body tr');
+        
+        filterButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const filter = button.dataset.filter;
+                
+                // Update active button
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                
+                // Filter rows
+                tableRows.forEach(row => {
+                    if (filter === 'all' || row.dataset.emotion === filter) {
+                        row.classList.remove('hidden');
+                    } else {
+                        row.classList.add('hidden');
+                    }
+                });
+            });
+        });
+        
+        // Recherche
+        const searchInput = document.getElementById('search');
+        
+        searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            
+            tableRows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    row.classList.remove('hidden');
+                } else {
+                    row.classList.add('hidden');
+                }
+            });
+            
+            // Reset filter buttons if searching
+            if (searchTerm) {
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+            }
+        });
+        
+        // Export PDF
+        function exportToPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4'); // Landscape, millimeters, A4
+            
+            // Title
+            doc.setFontSize(20);
+            doc.setFont(undefined, 'bold');
+            doc.text('Tableau des Émotions', 148, 15, { align: 'center' });
+            
+            doc.setFontSize(10);
+            doc.setFont(undefined, 'normal');
+            doc.text('Comprendre tes émotions pour mieux les naviguer', 148, 22, { align: 'center' });
+            
+            // Table data
+            const tableData = [
+                ['Colère', 
+                 'Une limite a été franchie, injustice, manque de respect, frustration accumulée',
+                 'Te donner l\'énergie pour te défendre, te mobiliser pour agir, signaler que quelque chose ne va pas',
+                 'Respect, justice, autonomie, considération',
+                 'Poser une limite claire, exprimer ton désaccord, dire NON, réparer l\'injustice si possible',
+                 'Dire calmement ce qui ne va pas, poser un cadre ferme, écrire pour évacuer, bouger ton corps',
+                 'Mâchoires serrées, poings fermés, chaleur montante, tension dans les épaules, accélération cardiaque',
+                 'Rage, ressentiment, amertume, haine, agressivité chronique, violence verbale/physique, rancune, esprit de vengeance'],
+                
+                ['Tristesse',
+                 'Perte (personne, relation, projet), déception, manque affectif, solitude',
+                 'Te permettre de ralentir, te reconnecter à ce qui compte, t\'inviter à demander du soutien, traiter une perte',
+                 'Connection, soutien émotionnel, réconfort, présence',
+                 'Te reposer, pleurer, demander du soutien, te donner du temps, honorer la perte',
+                 'Pleurer librement, parler à quelqu\'un de confiance, écrire une lettre, créer un rituel de deuil',
+                 'Gorge serrée, yeux qui piquent, lourdeur dans la poitrine, fatigue profonde, envie de se replier',
+                 'Dépression, mélancolie, désespoir, apitoiement, victimisation, isolement, rumination morbide, pensées noires'],
+                
+                ['Peur',
+                 'Danger réel ou perçu, menace, inconnu, perte de contrôle',
+                 'Te protéger du danger, t\'aider à anticiper, activer ta vigilance, te préparer à fuir ou combattre',
+                 'Sécurité, prévisibilité, contrôle, protection',
+                 'Évaluer le danger réel, te mettre en sécurité, demander de l\'aide, respirer pour réguler',
+                 'Nommer la peur, partager ton inquiétude, faire un plan d\'action, ancrer ton corps',
+                 'Cœur qui bat vite, respiration courte, mains moites, ventre noué, jambes qui tremblent, envie de fuir',
+                 'Anxiété chronique, panique, terreur, paranoïa, phobies, évitement compulsif, hypervigilance, catastrophisme'],
+                
+                ['Joie',
+                 'Satisfaction d\'un besoin, accomplissement, connexion positive, surprise agréable, moment de plaisir',
+                 'Renforcer les comportements positifs, créer du lien, ancrer le bien-être, te motiver à continuer',
+                 'Célébration, partage, reconnaissance, plaisir, légèreté',
+                 'Savourer le moment, partager ta joie, célébrer, ancrer cette émotion dans ton corps',
+                 'Rire, sourire, danser, partager avec les autres, exprimer ta gratitude, créer',
+                 'Sourire naturel, légèreté dans le corps, énergie dans la poitrine, envie de bouger, chaleur agréable',
+                 'Euphorie instable, dépendance au plaisir, évitement des émotions difficiles, superficialité émotionnelle']
+            ];
+            
+            // AutoTable
+            doc.autoTable({
+                head: [['Émotion', 'Déclencheur', 'Fonction', 'Besoin', 'Action', 'Expression', 'Physique', 'Si alimentée']],
+                body: tableData,
+                startY: 30,
+                theme: 'grid',
+                styles: {
+                    fontSize: 7,
+                    cellPadding: 3,
+                    overflow: 'linebreak',
+                    font: 'helvetica'
+                },
+                headStyles: {
+                    fillColor: [250, 248, 245],
+                    textColor: [26, 26, 26],
+                    fontStyle: 'bold',
+                    halign: 'left'
+                },
+                columnStyles: {
+                    0: { cellWidth: 20, fontStyle: 'bold' },
+                    1: { cellWidth: 35 },
+                    2: { cellWidth: 35 },
+                    3: { cellWidth: 25 },
+                    4: { cellWidth: 30 },
+                    5: { cellWidth: 30 },
+                    6: { cellWidth: 30 },
+                    7: { cellWidth: 35 }
+                },
+                didDrawCell: function(data) {
+                    // Color code emotions
+                    if (data.column.index === 0 && data.cell.section === 'body') {
+                        const emotion = data.cell.raw;
+                        let color;
+                        if (emotion === 'Colère') color = [212, 115, 94];
+                        else if (emotion === 'Tristesse') color = [107, 122, 143];
+                        else if (emotion === 'Peur') color = [124, 111, 143];
+                        else if (emotion === 'Joie') color = [212, 165, 116];
+                        
+                        if (color) {
+                            doc.setTextColor(color[0], color[1], color[2]);
+                        }
+                    } else {
+                        doc.setTextColor(107, 107, 107);
+                    }
+                }
+            });
+            
+            // Footer
+            const pageCount = doc.internal.getNumberOfPages();
+            doc.setFontSize(8);
+            doc.setTextColor(154, 154, 154);
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.text('Tableau des Émotions - Queen Me Up', 148, doc.internal.pageSize.height - 10, { align: 'center' });
+            }
+            
+            // Save
+            doc.save('tableau-emotions.pdf');
+        }
+    </script>
+</body>
+</html>
